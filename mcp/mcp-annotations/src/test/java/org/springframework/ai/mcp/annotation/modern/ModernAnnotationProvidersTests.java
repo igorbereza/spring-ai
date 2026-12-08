@@ -815,6 +815,23 @@ class ModernAnnotationProvidersTests {
 			.hasMessageContaining("header = true");
 	}
 
+	@Test
+	@SuppressWarnings("unchecked")
+	void explicitParameterNameIsUsedForSchemaHeaderAndBinding() throws Exception {
+		McpSyncTool lookup = SyncMcpAnnotationProviders.modernTools(List.of(new RenamedTools())).get(0);
+		Map<String, Object> schema = lookup.definition().inputSchema();
+		assertThat((Map<String, Object>) schema.get("properties")).containsOnlyKeys("site_name");
+		assertThat((List<String>) schema.get("required")).containsExactly("site_name");
+
+		Map<String, Object> result = result(send(server(new RenamedTools()), McpSchema.METHOD_TOOLS_CALL,
+				params("name", "lookup", "arguments", Map.of("site_name", "abc"))));
+		assertThat(firstText(result)).isEqualTo("site abc");
+
+		String headerSchema = McpJsonSchemaGenerator
+			.generateForMethodInput(RenamedTools.class.getDeclaredMethod("lookupByHeader", String.class));
+		assertThat(headerSchema).contains("\"x-mcp-header\" : \"site_name\"");
+	}
+
 	@SuppressWarnings("unused")
 	static class Tools {
 
@@ -1023,6 +1040,20 @@ class ModernAnnotationProvidersTests {
 		@SuppressWarnings("unused")
 		String badHeader(@McpToolParam(header = true) Map<String, Object> options) {
 			return "";
+		}
+
+	}
+
+	static class RenamedTools {
+
+		@McpTool(name = "lookup", description = "Looks up a site")
+		String lookup(McpModernSyncRequestContext context, @McpToolParam(name = "site_name") String siteName) {
+			return "site " + siteName;
+		}
+
+		@SuppressWarnings("unused")
+		String lookupByHeader(@McpToolParam(name = "site_name", header = true) String siteName) {
+			return siteName;
 		}
 
 	}

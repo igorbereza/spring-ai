@@ -66,6 +66,8 @@ class WeatherTools {
 
 By default all parameters are required.
 `@ToolParam(required = false)` or `@Nullable` makes a parameter optional.
+`@ToolParam(name = "customer_id")` sets the argument name the model sees and sends, when it differs from the Java parameter name.
+It applies to method parameters only; for fields of a parameter type, use `@JsonProperty`.
 See xref:tools/reference.adoc#json-schema[JSON Schema] for the full schema customization options.
 
 [[method-tool-callback]]
